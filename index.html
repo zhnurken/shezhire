@@ -494,7 +494,7 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search')&&!e.
 /* ---------- қарау терезесі ---------- */
 const ov=$('ov'),ovb=$('ovb'),ovw=$('ovw');
 const closeOv=()=>{ov.classList.remove('open');ovw.innerHTML=''};
-function openScan(p){ov.classList.add('open');ovw.innerHTML=`<img src="scans/bet${p}.jpg" alt="Қолжазба ${p}-бет" id="oimg">`;
+function openScan(p){ov.classList.add('open');ovw.innerHTML=`<img src="bet${p}.jpg" alt="Қолжазба ${p}-бет" id="oimg">`;
   ovb.innerHTML=[1,2,3,4].map(i=>`<button class="btn${i===p?' on':''}" data-p="${i}">${i}-бет</button>`).join('')+`<span class="sp"></span><button class="btn" id="oz">Үлкейту</button><button class="btn" id="ox">Жабу ✕</button>`;
   ovb.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openScan(+b.dataset.p));$('oz').onclick=()=>$('oimg').classList.toggle('z2');$('ox').onclick=closeOv}
 function openImg(id,alt){ov.classList.add('open');ovw.innerHTML=`<img src="https://drive.google.com/thumbnail?id=${esc(id)}&sz=w2400" alt="${esc(alt)}" class="fit" id="oimg">`;
