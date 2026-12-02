@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Арғын шежіресі</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тыныш, құрметті — отбасы мұрасы, қолжазбаға адал.
+   IDEA: атаның шарикті қаламмен сызған шежіре парағы — көк сия, қорапшалар, тілшелер.
+   PICTURE: ағаштың өзі; ер — көк қорап, әйел — қызғылт домалақ қорап; әр адамның өз жолы — қызыл жіп.
+   COLOUR and TYPE: ақ қағаз, көк сия, қызыл «менің жолым», қызғылт әйелдер. Noto Serif / Noto Sans.
+   LAYOUT: жоғарғы жолақ, ағаш, оң жақта (телефонда төменде) адам карточкасы мен өңдеу формасы. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e1320);--paper:light-dark(#f6f7fb,#151b2b);--ink:light-dark(#18202e,#e4e9f5);
+ --soft:light-dark(#5b6476,#9aa5bd);--blue:light-dark(#1f3f9a,#8fb0ff);--box:light-dark(#eef2fc,#1b2440);
+ --line:light-dark(#9fb0d8,#3c4c78);--red:light-dark(#c62828,#ff7d70);--redbox:light-dark(#fdecea,#3a1d22);
+ --rose:light-dark(#a3346b,#f19ac4);--rosebox:light-dark(#fbeef4,#33192a);
+ --warn:light-dark(#b8660b,#ffb454);--grp:light-dark(#fbfaf5,#18202f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input,textarea,select{font:inherit;color:inherit}
+header{padding:12px max(3vw,14px) 10px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(24px,4vw,34px)/1.05 "Noto Serif",Georgia,serif;margin:0;color:var(--blue)}
+.sub{color:var(--soft);font-size:14px;margin-top:3px}.sub b{color:var(--ink);font-weight:600}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{min-height:40px;padding:0 12px;border:1px solid var(--line);background:var(--bg);border-radius:10px;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--box)}.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn.on{background:var(--blue);color:var(--bg);border-color:var(--blue)}
+.btn.me{border-color:var(--red);color:var(--red)}.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+.btn.dang{border-color:var(--red);color:var(--red)}.btn.f{border-color:var(--rose);color:var(--rose)}
+.bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search{position:relative;flex:1 1 220px;max-width:380px}
+.search input,.fsearch input{width:100%;min-height:40px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.res{position:absolute;z-index:30;top:44px;left:0;right:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;max-height:55vh;overflow:auto;display:none}
+.res button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--box)}
+.res button:hover,.res button:focus{background:var(--box)}.res small{display:block;color:var(--soft);font-size:13px}
+#status{font-size:13px;color:var(--soft)}
+#hint{display:none;background:var(--redbox);border-bottom:1px solid var(--line);padding:8px max(3vw,14px);font-size:14px;align-items:center;gap:10px}
+#hint.show{display:flex}#hint span{flex:1}
+main{flex:1;display:flex;position:relative;overflow:hidden}
+#stage{flex:1;position:relative;background:var(--paper);overflow:hidden}
+#svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+#svg.drag{cursor:grabbing}
+.edge{fill:none;stroke:var(--line);stroke-width:1.6}
+.edge.sp{stroke:var(--blue);stroke-width:2.6}.edge.me{stroke:var(--red);stroke-width:2.8}
+.node{cursor:pointer}
+.node rect.b{fill:var(--bg);stroke:var(--blue);stroke-width:1.3}
+.node.f rect.b{fill:var(--rosebox);stroke:var(--rose)}
+.node.grp rect.b{fill:var(--grp);stroke-dasharray:4 3;stroke:var(--soft)}
+.node.me rect.b{fill:var(--redbox);stroke:var(--red);stroke-width:2}
+.node.sel rect.b{stroke-width:3;filter:drop-shadow(0 3px 6px #0004)}
+.node.flash rect.b{animation:fl 1.2s ease 2}
+@keyframes fl{50%{fill:var(--box);stroke-width:4}}
+@media(prefers-reduced-motion:reduce){.node.flash rect.b{animation:none}}
+.node text{font:600 15px "Noto Sans",sans-serif;fill:var(--ink);dominant-baseline:central}
+.node.grp text{font-style:italic;font-weight:400;fill:var(--soft)}
+.node .cnt{font:700 12px "Noto Sans",sans-serif;fill:var(--bg)}
+.node .pill{fill:var(--blue)}.node.f .pill{fill:var(--rose)}.node.me .pill{fill:var(--red)}
+.node .q{fill:var(--warn)}.node .inf{fill:var(--blue)}.node.f .inf{fill:var(--rose)}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.zoom .btn{width:44px;min-height:44px;padding:0;font-size:20px}
+#list{position:absolute;inset:0;overflow:auto;padding:14px max(3vw,14px) 80px;display:none}
+#list ul{list-style:none;margin:0;padding-left:18px;border-left:1px dashed var(--line)}#list>ul{border:0;padding:0}
+#list li{margin:2px 0}
+.row{display:flex;align-items:center;gap:6px}
+.row .tg{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;flex:none;font-size:14px}
+.row .dot{width:30px;flex:none;text-align:center;color:var(--line)}
+.row .nm{border:0;background:none;padding:5px 4px;cursor:pointer;font-weight:600;text-align:left}
+.row .nm.me{color:var(--red)}.row .nm.f{color:var(--rose)}.row .nm.grp{font-style:italic;font-weight:400;color:var(--soft)}
+.row .n{color:var(--soft);font-size:13px}
+aside{width:360px;flex:none;border-left:1px solid var(--line);background:var(--bg);overflow:auto;padding:16px 18px 28px;display:none}
+aside.open{display:block}
+aside h2{font:700 26px/1.1 "Noto Serif",serif;margin:0 0 4px;color:var(--blue);padding-right:48px}
+aside h2.f{color:var(--rose)}
+aside h3{font-size:15px;margin:18px 0 6px;color:var(--soft);font-weight:600}
+aside .x{float:right;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer;font-size:18px}
+.chip{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;background:var(--box);color:var(--soft);margin-right:4px}
+.chip.f{background:var(--rosebox);color:var(--rose)}
+.crumbs{font-size:14px;color:var(--soft);line-height:1.9;margin:6px 0 10px}
+.crumbs button{border:0;background:none;padding:0 2px;color:var(--blue);cursor:pointer;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;margin:0 0 10px}
+.facts dt{color:var(--soft)}.facts dd{margin:0;overflow-wrap:anywhere}
+.warn{background:light-dark(#fff4e0,#33260f);border-left:3px solid var(--warn);padding:8px 10px;border-radius:6px;font-size:14px;margin:0 0 10px}
+.bio{white-space:pre-wrap;font-size:15px;line-height:1.6}
+.kids{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.kids button{border:1px solid var(--line);background:var(--box);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px}
+.kids button.me{border-color:var(--red);color:var(--red)}.kids button.f{border-color:var(--rose);color:var(--rose);background:var(--rosebox)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hint{color:var(--soft);font-size:14px}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.media .m{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
+.media .m.wide{grid-column:1/-1;padding:6px}
+.media img{display:block;width:100%;aspect-ratio:1;object-fit:cover;cursor:zoom-in}
+.media video{display:block;width:100%;max-height:260px;background:#000}
+.media audio{width:100%}
+.media .cap{font-size:12px;color:var(--soft);padding:2px 4px;overflow-wrap:anywhere}
+.media .del{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:8px;border:0;background:#000a;color:#fff;cursor:pointer}
+form.ed{display:grid;gap:10px}
+form.ed label{display:grid;gap:3px;font-size:14px;color:var(--soft)}
+form.ed input[type=text],form.ed textarea{width:100%;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+form.ed textarea{min-height:140px;resize:vertical;line-height:1.5}
+.seg{display:flex;gap:6px}.seg label{display:flex!important;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:40px;cursor:pointer;color:var(--ink)!important}
+.seg input{accent-color:var(--blue);width:18px;height:18px}
+.chk{display:flex!important;grid-template-columns:none!important;align-items:center;gap:8px;color:var(--ink)!important}
+.chk input{width:20px;height:20px}
+.fsearch{position:relative}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 10px 10px;display:grid;gap:8px;margin:0}
+legend{font-size:14px;color:var(--soft);padding:0 4px}
+#ov{position:fixed;inset:0;background:#000c;z-index:50;display:none;flex-direction:column}
+#ov.open{display:flex}
+.sbar{display:flex;gap:6px;padding:10px;background:var(--bg);align-items:center;flex-wrap:wrap}.sbar .sp{flex:1}
+#ovw{flex:1;overflow:auto;background:var(--paper)}
+#ovw img{display:block;width:100%;height:auto;margin:auto}#ovw img.fit{width:auto;max-width:100%;max-height:100%}
+#ovw img.z2{width:220%;max-width:none;max-height:none}
+#ovw .lst{max-width:560px;margin:0 auto;padding:16px;display:grid;gap:8px}
+#ovw .lst div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+#dlg{position:fixed;inset:0;background:#0008;z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+#dlg.open{display:flex}
+#dlg .card{background:var(--bg);border-radius:14px;padding:18px;max-width:400px;width:100%;box-shadow:0 20px 50px #0005}
+#dlg p{margin:0 0 14px}#dlg .acts{justify-content:flex-end}
+.media iframe{display:block;width:100%;border:0;background:#000}.media iframe.aud{height:96px;background:var(--paper)}.media iframe.vid{aspect-ratio:16/9;height:auto}
+#login{position:fixed;inset:0;background:#0008;z-index:60;display:none;align-items:center;justify-content:center;padding:16px}#login.open{display:flex}#login .card{background:var(--bg);border-radius:14px;padding:18px;max-width:400px;width:100%;box-shadow:0 20px 50px #0005}
+.who{font-size:13px;color:var(--soft)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:70;display:none;max-width:90vw}
+#toast.show{display:block}
+@media(max-width:760px){
+ header{padding:10px 12px 8px;gap:6px}.top{gap:6px}h1{font-size:24px}.sub{font-size:13px;margin-top:1px}
+ .tools{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;scrollbar-width:none}.tools .btn{min-height:38px;padding:0 10px}
+ .search{max-width:none}
+ main{flex-direction:column}
+ aside{width:auto;border-left:0;border-top:2px solid var(--line);max-height:48vh;flex:none;padding:12px 14px 20px}
+ aside.big{max-height:78vh}
+ aside h2{font-size:22px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div>
+   <h1>Арғын шежіресі</h1>
+   <div class="sub">Орта жүз · <b>Арғын</b> · <span id="stat">жүктелуде…</span></div>
+  </div>
+  <div class="tools">
+   <button class="btn me" id="bMe">★ Менің жолым</button>
+   <button class="btn on" id="bTree">Ағаш</button>
+   <button class="btn" id="bList">Тізім</button>
+   <button class="btn" id="bAll">Бәрін ашу</button>
+   <button class="btn" id="bFold">Жию</button>
+   <button class="btn" id="bScan">Қолжазба</button>
+   <button class="btn" id="bDel" hidden>Жойылғандар</button>
+   <button class="btn" id="bAuth">Кіру</button>
+  </div>
+ </div>
+ <div class="bar2">
+  <div class="search"><input id="q" type="search" placeholder="Есім іздеу: Тоқпан, Шәріп, Жидебай…" autocomplete="off" aria-label="Есім іздеу"><div class="res" id="res"></div></div>
+  <span id="status">Жүктелуде…</span>
+ </div>
+</header>
+<div id="hint"><span>Өзіңізді (немесе әкеңізді) тауып, карточкадағы <b>«Бұл — мен»</b> батырмасын басыңыз — қызыл жіп сіздің ата-тегіңізді көрсетеді.</span><button class="btn" id="hx" aria-label="Жабу">✕</button></div>
+<main>
+ <div id="stage">
+  <svg id="svg" aria-label="Шежіре ағашы"><g id="world"></g></svg>
+  <div id="list"></div>
+  <div class="zoom"><button class="btn" id="zi" aria-label="Үлкейту">+</button><button class="btn" id="zo" aria-label="Кішірейту">−</button><button class="btn" id="zf" aria-label="Сыйғызу" style="font-size:15px">⤢</button></div>
+ </div>
+ <aside id="panel"></aside>
+</main>
+<div id="ov" role="dialog"><div class="sbar" id="ovb"></div><div id="ovw"></div></div>
+<div id="dlg" role="alertdialog"><div class="card"><p id="dlgm"></p><div class="acts"><button class="btn" id="dlgn">Болдырмау</button><button class="btn pri" id="dlgy">Иә</button></div></div></div>
+<div id="login" role="dialog" aria-label="Кіру"><div class="card"><form class="ed" id="lf">
+ <h2 style="margin:0;font:700 24px 'Noto Serif',serif;color:var(--blue)">Өңдеу үшін кіру</h2>
+ <p class="hint" style="margin:0">Өңдеу кодын шежіре иесінен сұраңыз. Кодсыз шежірені тек көруге болады.</p>
+ <label>Атыңыз (кім өзгерткені жазылады)<input type="text" id="l-name" required autocomplete="name"></label>
+ <label>Өңдеу коды<input type="text" id="l-code" required autocomplete="off"></label>
+ <div class="acts" style="justify-content:flex-end"><button class="btn" type="button" id="l-c">Болдырмау</button><button class="btn pri" type="submit">Кіру</button></div>
+</form></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="fu" multiple accept="image/*,video/*,audio/*,.m4a,.mp3,.wav,.ogg,.aac,.amr" hidden>
+
+<script src="config.js"></script>
+<script>
+{
+/* ---------- баптау ---------- */
+const API=(window.SHEZHIRE_API||'').trim();
+const MAX_MB=30;
+const FIELDS=['name','parent','gender','mother','note','birth','death','spouse','married','bio','burial_place','burial_loc','unsure','deleted'];
+
+/* ---------- күй ---------- */
+let ALL={},P={},root=null,ROOT='',meId='',selId='',flashId='',view='tree',editing=false,loaded=false;
+let auth=null;try{auth=JSON.parse(localStorage.getItem('shz-auth')||'null')}catch(e){}
+const canWrite=()=>!!(auth&&auth.role),isAdmin=()=>!!(auth&&auth.role==='admin');
+const open=new Set();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold=s=>String(s||'').toLowerCase().replace(/[әғқңөұүһі]/g,c=>({'ә':'а','ғ':'г','қ':'к','ң':'н','ө':'о','ұ':'у','ү':'у','һ':'х','і':'и'}[c])).replace(/ё/g,'е');
+let hintClosed=false;try{hintClosed=localStorage.getItem('shz-hint')==='1';meId=localStorage.getItem('shz-me')||''}catch(e){}
+
+/* ---------- сервер ---------- */
+async function apiGet(){const r=await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now(),{redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j}
+async function apiPost(body){const r=await fetch(API,{method:'POST',body:JSON.stringify({...body,code:auth&&auth.code,by:auth&&auth.name}),redirect:'follow'});const j=await r.json();if(!j.ok)throw Object.assign(new Error(j.error||'error'),{code:j.error});return j}
+const ERR={bad_code:'Өңдеу коды қате',admin_only:'Мұны тек шежіре иесі (әкімші) жасай алады',cycle:'Адамды өз ұрпағының астына ауыстыруға болмайды',no_parent:'Әкесі табылмады',no_name:'Есімі бос',bad_type:'Бұл файл түрі қабылданбайды',bad_url:'Сілтеме https:// деп басталуы керек'};
+const errMsg=e=>ERR[e&&e.code]||'Сақталмады — интернетті тексеріп, қайталап көріңіз';
+function setPeople(list){ALL={};for(const p of list)ALL[p.id]=p;try{localStorage.setItem('shz-cache',JSON.stringify(list))}catch(e){}}
+function mergePerson(p){ALL[p.id]=p;try{localStorage.setItem('shz-cache',JSON.stringify(Object.values(ALL).map(strip)))}catch(e){}}
+function strip(o){const c={};for(const k in o)if(!['kids','par','depth','me','sp','key','x','y','w','sw','cw','sum','stack','spine'].includes(k))c[k]=o[k];return c}
+
+/* ---------- ағаш құру ---------- */
+function rebuild(){
+  const list=Object.values(ALL);if(!list.length){root=null;return}
+  for(const o of list)o.kids=[];
+  for(const o of list){if(o.deleted||!o.name)continue;const p=ALL[o.parent];if(p&&!p.deleted)p.kids.push(o)}
+  if(!ROOT||!ALL[ROOT])ROOT=(list.filter(o=>!o.parent&&!o.deleted).sort((a,b)=>a.order-b.order)[0]||{}).id;
+  root=ALL[ROOT];P={};
+  (function walk(n,d,par){n.depth=d;n.par=par;P[n.id]=n;n.kids.sort((a,b)=>(a.order||0)-(b.order||0));n.kids.forEach(k=>walk(k,d+1,n))})(root,0,null);
+  for(const o of list){o.me=false;o.sp=false}
+  if(meId&&P[meId])for(let p=P[meId];p;p=p.par)p.me=true;
+  if(selId&&P[selId])for(let p=P[selId];p;p=p.par)p.sp=true;
+  for(const id in P)P[id].key=fold(P[id].name+' '+(P[id].note||'')+' '+(P[id].spouse||''));
+  const ppl=Object.values(P).filter(n=>!n.grp),w=ppl.filter(n=>n.gender==='f').length;
+  $('stat').textContent=`${ppl.length} есім${w?` (${w} әйел)`:''} · ${Math.max(...Object.values(P).map(n=>n.depth))+1} буын`;
+  const dels=list.filter(o=>o.deleted);$('bDel').hidden=!dels.length||!isAdmin();$('bDel').textContent=`Жойылғандар (${dels.length})`;
+  $('hint').classList.toggle('show',!meId&&!hintClosed);
+  $('bAuth').textContent=auth?`${auth.name} · шығу`:'Кіру';
+}
+const path=n=>{const a=[];for(let p=n;p;p=p.par)a.unshift(p);return a};
+const isDesc=(n,anc)=>{for(let p=n;p;p=p.par)if(p===anc)return true;return false};
+const hasInfo=n=>!!(n.bio||(n.media&&n.media.length)||n.burial_place||n.burial_loc);
+
+/* ---------- орналасу ---------- */
+const H=34,LEVEL=78,GAP=14,ROW=42,svg=$('svg'),world=$('world');
+const cx=document.createElement('canvas').getContext('2d');
+const tw=(t,it)=>{cx.font=`${it?'italic 400':'600'} 15px "Noto Sans", sans-serif`;return cx.measureText(t).width};
+const isOpen=n=>open.has(n.id);
+function measure(n){n.w=Math.max(56,Math.ceil(tw(n.name,n.grp))+24+(n.kids.length?30:0)+(n.unsure?10:0)+(hasInfo(n)?8:0))}
+function lay(n){measure(n);n.stack=false;
+  if(!isOpen(n)||!n.kids.length){n.sw=n.w;return}
+  n.kids.forEach(lay);
+  if(n.kids.length>=3&&n.kids.every(k=>!k.kids.length)){n.stack=true;n.cw=Math.max(...n.kids.map(k=>k.w));n.sw=Math.max(n.w,n.cw+28);return}
+  n.sum=n.kids.reduce((s,k)=>s+k.sw,0)+GAP*(n.kids.length-1);n.sw=Math.max(n.w,n.sum)}
+let maxY=0;
+function place(n,x0,y){n.x=x0+n.sw/2;n.y=y;maxY=Math.max(maxY,y+H);
+  if(!isOpen(n)||!n.kids.length)return;
+  if(n.stack){const L=n.x-(n.cw+28)/2+28;n.kids.forEach((k,i)=>{k.x=L+k.w/2;k.y=y+LEVEL+i*ROW;maxY=Math.max(maxY,k.y+H)});n.spine=L-14;return}
+  let c=x0+(n.sw-n.sum)/2;for(const k of n.kids){place(k,c,y+LEVEL);c+=k.sw+GAP}}
+function draw(){
+  if(!root)return;maxY=0;lay(root);place(root,0,0);
+  let E='',S='',M='',N='';const vis=[];
+  (function walk(n){vis.push(n);if(isOpen(n))n.kids.forEach(walk)})(root);
+  const put=(d,k,n)=>{if(k.me&&n.me)M+=d.replace('edge','edge me');else if(k.sp&&n.sp)S+=d.replace('edge','edge sp');else E+=d};
+  for(const n of vis){if(!isOpen(n)||!n.kids.length)continue;const yb=n.y+H,ym=yb+(LEVEL-H)/2;
+    if(n.stack){const last=n.kids[n.kids.length-1];E+=`<path class="edge" d="M${n.x},${yb}V${ym-6}H${n.spine}V${last.y+H/2}"/>`;
+      for(const k of n.kids){put(`<path class="edge" d="M${n.spine},${k.y+H/2}H${k.x-k.w/2}"/>`,k,n);if((k.me&&n.me)||(k.sp&&n.sp))put(`<path class="edge" d="M${n.x},${yb}V${ym-6}H${n.spine}V${k.y+H/2}"/>`,k,n)}}
+    else for(const k of n.kids)put(`<path class="edge" d="M${n.x},${yb}V${ym}H${k.x}V${k.y}"/>`,k,n)}
+  for(const n of vis){const l=n.x-n.w/2,f=n.gender==='f',c=['node',f&&'f',n.grp&&'grp',n.me&&'me',selId===n.id&&'sel',flashId===n.id&&'flash'].filter(Boolean).join(' ');
+    let s=`<g class="${c}" data-id="${esc(n.id)}"><rect class="b" x="${l}" y="${n.y}" width="${n.w}" height="${H}" rx="${f?17:9}"/><text x="${l+12}" y="${n.y+H/2}">${esc(n.name)}</text>`;
+    if(hasInfo(n))s+=`<circle class="inf" cx="${l+5}" cy="${n.y+H/2}" r="2.6"/>`;
+    if(n.unsure)s+=`<circle class="q" cx="${l+n.w-(n.kids.length?36:9)}" cy="${n.y+8}" r="4"/>`;
+    if(n.kids.length){const px=l+n.w-26;s+=`<rect class="pill" x="${px}" y="${n.y+8}" width="20" height="18" rx="9"/><text class="cnt" x="${px+10}" y="${n.y+17}" text-anchor="middle">${isOpen(n)?'−':n.kids.length}</text>`}
+    N+=s+'</g>'}
+  world.innerHTML=E+S+M+N;apply()}
+
+/* ---------- камера ---------- */
+let tx=0,ty=0,sc=1;
+const apply=()=>world.setAttribute('transform',`translate(${tx},${ty}) scale(${sc})`);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function zoomAt(f,px,py){const ns=clamp(sc*f,.15,3);tx=px-(px-tx)*ns/sc;ty=py-(py-ty)*ns/sc;sc=ns;apply()}
+function fit(){if(!root)return;const W=svg.clientWidth,Hh=svg.clientHeight;sc=clamp(Math.min((W-32)/root.sw,(Hh-32)/maxY),.2,1);tx=(W-root.sw*sc)/2;ty=16;apply()}
+function center(n){const W=svg.clientWidth,Hh=svg.clientHeight;sc=Math.max(sc,.85);tx=W/2-n.x*sc;ty=Hh*.35-n.y*sc;apply()}
+const ptrs=new Map();let moved=0,start=null,pinch=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;start={t:e.target};
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}}svg.classList.add('drag')});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),r=svg.getBoundingClientRect();zoomAt(d/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinch.d=d}
+  else if(ptrs.size===1){tx+=dx;ty+=dy;apply()}});
+svg.addEventListener('pointerup',e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)svg.classList.remove('drag');
+  if(!ptrs.size&&moved<8&&start){const g=start.t.closest&&start.t.closest('.node');if(g&&P[g.dataset.id])tap(P[g.dataset.id])}});
+svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;svg.classList.remove('drag')});
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$('zi').onclick=()=>zoomAt(1.25,svg.clientWidth/2,svg.clientHeight/2);
+$('zo').onclick=()=>zoomAt(.8,svg.clientWidth/2,svg.clientHeight/2);
+$('zf').onclick=fit;
+function tap(n){const ox=n.x*sc+tx,oy=n.y*sc+ty;if(n.kids.length)open.has(n.id)?open.delete(n.id):open.add(n.id);
+  selId=n.id;rebuild();showPerson();draw();tx=ox-n.x*sc;ty=oy-n.y*sc;apply()}
+function reveal(id,doCenter=true){const n=P[id];if(!n)return;for(let p=n.par;p;p=p.par)open.add(p.id);selId=id;flashId=id;rebuild();showPerson();
+  if(view==='tree'){draw();doCenter&&center(P[id])}else{renderList();const el=document.querySelector(`[data-l="${CSS.escape(id)}"]`);el&&el.scrollIntoView({block:'center'})}
+  setTimeout(()=>{flashId=''},2600)}
+function refresh(){rebuild();view==='tree'?draw():renderList();if(selId&&!editing)showPerson()}
+
+/* ---------- көмекшілер ---------- */
+let tmo;function toast(m,ms=3200){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tmo);tmo=setTimeout(()=>t.classList.remove('show'),ms)}
+function ask(m,yes='Иә'){return new Promise(r=>{$('dlgm').textContent=m;$('dlgy').textContent=yes;$('dlg').classList.add('open');
+  const done=v=>{$('dlg').classList.remove('open');r(v)};$('dlgy').onclick=()=>done(true);$('dlgn').onclick=()=>done(false)})}
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+function geo(s){s=(s||'').trim();const m=s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i)||s.match(/^(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)$/);return m?{lat:+m[1],lng:+m[2]}:null}
+function mapUrl(n){const g=geo(n.burial_loc);if(g)return`https://www.google.com/maps/search/?api=1&query=${g.lat},${g.lng}`;if(safeUrl(n.burial_loc))return n.burial_loc;if(n.burial_place)return'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n.burial_place);return''}
+const years=n=>n.birth||n.death?`${n.birth||'?'} – ${n.death||''}`:'';
+const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/))([\w-]{11})/);return m?m[1]:''};
+const driveId=s=>/^[\w-]{10,}$/.test(s||'')?s:'';
+async function save(id,fields){
+  if(!canWrite()){openLogin();return false}
+  try{const j=await apiPost({action:'save',person:{id,...fields}});mergePerson(j.person);refresh();return true}
+  catch(e){toast(errMsg(e),4500);if(e.code==='bad_code')logout();return false}}
+
+/* ---------- кіру ---------- */
+function openLogin(){$('login').classList.add('open');$('l-name').value=auth&&auth.name||localStorage.getItem('shz-name')||'';setTimeout(()=>$('l-name').focus(),50)}
+function logout(){st.textContent='Тек көру · өңдеу үшін «Кіру»';auth=null;try{localStorage.removeItem('shz-auth')}catch(e){}refresh()}
+$('l-c').onclick=()=>$('login').classList.remove('open');
+$('lf').onsubmit=async e=>{e.preventDefault();const name=$('l-name').value.trim(),code=$('l-code').value.trim();if(!name||!code)return;
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'auth',code})});const j=await r.json();
+    if(!j.ok){toast('Код қате',3500);return}
+    auth={name,code,role:j.role};try{localStorage.setItem('shz-auth',JSON.stringify(auth));localStorage.setItem('shz-name',name)}catch(e){}
+    $('login').classList.remove('open');$('l-code').value='';toast(j.role==='admin'?'Әкімші ретінде кірдіңіз':'Енді өңдей аласыз');st.textContent='Өзгерістер Google кестесіне сақталады';refresh();if(selId)showPerson()}
+  catch(err){toast('Серверге қосылу мүмкін болмады',4000)}};
+$('bAuth').onclick=async()=>{if(!auth)return openLogin();if(await ask(`${auth.name}, шығасыз ба?`,'Шығу'))logout()};
+
+/* ---------- карточка ---------- */
+const panel=$('panel');
+function closePanel(){panel.classList.remove('open','big');selId='';editing=false;rebuild();view==='tree'&&draw()}
+function mediaHtml(m,i){const del=isAdmin()?`<button class="del" data-dm="${i}" aria-label="Өшіру">✕</button>`:'';
+  if(m.kind==='link'){const y=ytId(m.url);if(y)return`<div class="m wide"><iframe class="vid" src="https://www.youtube-nocookie.com/embed/${y}" allowfullscreen loading="lazy" title="${esc(m.name)}"></iframe><div class="cap">${esc(m.name)}</div>${del}</div>`;
+    const u=safeUrl(m.url);return`<div class="m wide" style="padding:8px">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(m.name||u)} ↗</a>`:esc(m.name)}${del}</div>`}
+  const id=driveId(m.id);if(!id)return'';
+  if(m.kind==='img')return`<div class="m"><img src="https://drive.google.com/thumbnail?id=${id}&sz=w600" alt="${esc(m.name||'Фото')}" data-img="${id}" loading="lazy">${del}</div>`;
+  return`<div class="m wide"><iframe class="${m.kind==='video'?'vid':'aud'}" src="https://drive.google.com/file/d/${id}/preview" allow="autoplay" loading="lazy" title="${esc(m.name)}"></iframe><div class="cap">${m.kind==='audio'?'🎙 ':''}${esc(m.name||'')}</div>${del}</div>`}
+function showPerson(){editing=false;panel.classList.remove('big');const n=P[selId];if(!n){panel.classList.remove('open');return}
+  const Pp=path(n),f=n.gender==='f',media=n.media||[];
+  let h=`<button class="x" id="px" aria-label="Жабу">✕</button><h2 class="${f?'f':''}">${esc(n.name)}</h2>`;
+  h+=`<div><span class="chip ${f?'f':''}">${f?'Әйел':'Ер'}</span>${n.grp?'<span class="chip">Топ</span>':''}${years(n)?`<span class="chip">${esc(years(n))}</span>`:''}</div>`;
+  h+=`<div class="crumbs">${Pp.slice(0,-1).map(p=>`<button data-go="${esc(p.id)}">${esc(p.name)}</button>`).join(' › ')||'Шежіренің басы'}</div>`;
+  if(n.unsure)h+=`<p class="warn">Қолжазбада анық емес не байланысы күмәнді — тексеру керек.</p>`;
+  h+=`<dl class="facts"><dt>Буын</dt><dd>Арғыннан ${n.depth+1}-ші</dd>`;
+  if(n.par)h+=`<dt>Әкесі</dt><dd>${esc(n.par.name)}</dd>`;
+  if(n.mother)h+=`<dt>Анасы</dt><dd>${esc(n.mother)}</dd>`;
+  if(n.spouse)h+=`<dt>Жұбайы</dt><dd>${esc(n.spouse)}</dd>`;
+  if(f&&n.married)h+=`<dt>Ұзатылған</dt><dd>${esc(n.married)}</dd>`;
+  if(n.note)h+=`<dt>Ескерту</dt><dd>${esc(n.note)}</dd>`;
+  h+=`<dt>Дереккөз</dt><dd>${n.page?`Қолжазба, ${n.page}-бет`:'Сайтқа қосылған'}</dd>`;
+  if(n.updatedBy&&n.updatedBy!=='қолжазба')h+=`<dt>Өзгерткен</dt><dd>${esc(n.updatedBy)}${n.updatedAt?', '+new Date(n.updatedAt).toLocaleDateString('kk-KZ'):''}</dd>`;
+  h+=`</dl><div class="acts"><button class="btn ${meId===n.id?'pri':'me'}" id="pMe">${meId===n.id?'★ Бұл — мен (белгіленген)':'★ Бұл — мен'}</button><button class="btn" id="pEd">Өңдеу</button></div>`;
+  if(n.bio)h+=`<h3>Өмірбаяны</h3><div class="bio">${esc(n.bio)}</div>`;
+  const mu=mapUrl(n);
+  if(n.burial_place||mu)h+=`<h3>Жерленген жері</h3><div>${esc(n.burial_place||'')}${mu?` <a href="${esc(mu)}" target="_blank" rel="noopener">Google картадан ашу ↗</a>`:''}</div>`;
+  h+=`<h3>Фото, видео, дауыс</h3>`;
+  h+=media.length?`<div class="media">${media.map(mediaHtml).join('')}</div>`:'<p class="hint">Әзірге файл жоқ.</p>';
+  h+=`<div class="acts"><button class="btn" id="pUp">+ Фото / дауыс / видео</button><button class="btn" id="pYt">+ YouTube сілтемесі</button></div><div id="ytf"></div>`;
+  h+=`<h3>Ұрпағы (${n.kids.length})</h3>`;
+  if(n.kids.length)h+=`<div class="kids">${n.kids.map(k=>`<button data-go="${esc(k.id)}" class="${k.me?'me':''} ${k.gender==='f'?'f':''}">${esc(k.name)}</button>`).join('')}</div>`;
+  else h+=`<p class="hint">Әрі қарай жазба жоқ.</p>`;
+  h+=`<div class="acts"><button class="btn" id="pAm">+ Ұл қосу</button><button class="btn f" id="pAf">+ Қыз қосу</button></div><div id="addf"></div>`;
+  if(n.page)h+=`<div class="acts" style="margin-top:14px"><button class="btn" id="pScan">Қолжазбаның ${n.page}-бетін ашу</button></div>`;
+  panel.innerHTML=h;panel.classList.add('open');
+  $('px').onclick=closePanel;
+  panel.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>reveal(b.dataset.go));
+  $('pMe').onclick=()=>setMe(meId===n.id?'':n.id);
+  const need=fn=>()=>canWrite()?fn():openLogin();
+  $('pEd').onclick=need(()=>editPerson(n));
+  if($('pScan'))$('pScan').onclick=()=>openScan(n.page);
+  $('pUp').onclick=need(()=>{$('fu').value='';$('fu').onchange=()=>upload(n.id,[...$('fu').files]);$('fu').click()});
+  $('pYt').onclick=need(()=>ytForm(n));
+  $('pAm').onclick=need(()=>addForm(n,'m'));
+  $('pAf').onclick=need(()=>addForm(n,'f'));
+  panel.querySelectorAll('[data-img]').forEach(im=>im.onclick=()=>openImg(im.dataset.img,im.alt));
+  panel.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>delMedia(n,+b.dataset.dm));
+}
+function addForm(n,g){const box=$('addf');
+  box.innerHTML=`<form class="ed" id="af" style="margin-top:10px"><label>${g==='f'?'Қызының':'Ұлының'} есімі<input type="text" id="an" required autocomplete="off"></label><div class="acts"><button class="btn pri" type="submit" id="asb">Қосу</button><button class="btn" type="button" id="ac">Болдырмау</button></div></form>`;
+  $('an').focus();$('ac').onclick=()=>box.innerHTML='';
+  $('af').onsubmit=async e=>{e.preventDefault();const name=$('an').value.trim();if(!name)return;$('asb').disabled=true;$('asb').textContent='Сақталуда…';
+    const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    if(await save(id,{name,parent:n.id,gender:g})){open.add(n.id);reveal(id);toast(`«${name}» қосылды`)}else{$('asb').disabled=false;$('asb').textContent='Қосу'}}}
+function ytForm(n){const box=$('ytf');
+  box.innerHTML=`<form class="ed" id="yf" style="margin-top:10px"><label>YouTube сілтемесі<input type="text" id="yu" placeholder="https://youtu.be/…" required></label><label>Атауы<input type="text" id="yn" placeholder="Атамның әңгімесі, 1998"></label><div class="acts"><button class="btn pri" type="submit" id="ysb">Қосу</button><button class="btn" type="button" id="yc">Болдырмау</button></div><p class="hint" style="margin:0">Кеңес: видеоны YouTube-қа «Сілтеме арқылы қол жетімді» (Unlisted) етіп жүктеңіз — тек сілтемесі бар адамдар көреді.</p></form>`;
+  $('yu').focus();$('yc').onclick=()=>box.innerHTML='';
+  $('yf').onsubmit=async e=>{e.preventDefault();const url=$('yu').value.trim();if(!safeUrl(url)){toast(ERR.bad_url);return}$('ysb').disabled=true;
+    try{const j=await apiPost({action:'link',id:n.id,url,name:$('yn').value.trim()||'Видео'});mergePerson(j.person);refresh();showPerson();toast('Қосылды')}catch(err){toast(errMsg(err),4500);$('ysb').disabled=false}}}
+
+/* ---------- өңдеу ---------- */
+function editPerson(n){editing=true;panel.classList.add('big');const f=n.gender==='f';let newPar=null;
+  panel.innerHTML=`<button class="x" id="px" aria-label="Жабу">✕</button><h2>Өңдеу</h2><form class="ed" id="ef">
+  <label>Есімі<input type="text" id="e-name" value="${esc(n.name)}" required></label>
+  <div class="seg" role="radiogroup" aria-label="Жынысы"><label><input type="radio" name="g" value="m" ${f?'':'checked'}>Ер</label><label><input type="radio" name="g" value="f" ${f?'checked':''}>Әйел</label></div>
+  ${n.id!==ROOT?`<fieldset><legend>Әкесі</legend><div id="e-par">${esc(n.par?n.par.name:'')}</div><div class="fsearch"><input type="search" id="e-ps" placeholder="Басқа әкеге ауыстыру: есімін жазыңыз" autocomplete="off"><div class="res" id="e-pr"></div></div></fieldset>`:''}
+  <label>Анасы<input type="text" id="e-mother" value="${esc(n.mother)}" list="mo" placeholder="Бәйбішесінен, тоқалынан немесе есімі"></label><datalist id="mo"><option value="Бәйбішесінен"><option value="Тоқалынан"></datalist>
+  <div class="two"><label>Туған жылы<input type="text" id="e-birth" value="${esc(n.birth)}" placeholder="1890 шамасы"></label><label>Қайтыс болған<input type="text" id="e-death" value="${esc(n.death)}" placeholder="1962"></label></div>
+  <label>Жұбайы<input type="text" id="e-spouse" value="${esc(n.spouse)}" placeholder="Есімі, руы"></label>
+  <label id="e-mw">Ұзатылған жері (күйеуі, руы)<input type="text" id="e-married" value="${esc(n.married)}"></label>
+  <label>Қысқа ескерту<input type="text" id="e-note" value="${esc(n.note)}" placeholder="Ауылы, қызметі…"></label>
+  <label>Өмірбаяны, тарихы<textarea id="e-bio" placeholder="Қайда өмір сүрді, немен айналысты, естеліктер, аңыздар…">${esc(n.bio)}</textarea></label>
+  <fieldset><legend>Жерленген жері</legend><label>Зират / ауыл<input type="text" id="e-bp" value="${esc(n.burial_place)}" placeholder="Ақтоғай ауылы зираты"></label><label>Google Maps сілтемесі не координаталар<input type="text" id="e-bl" value="${esc(n.burial_loc)}" placeholder="https://maps.google.com/… немесе 46.95, 79.68"></label><span class="hint" id="e-bg"></span></fieldset>
+  <label class="chk"><input type="checkbox" id="e-un" ${n.unsure?'checked':''}>Тексеру керек (анық емес)</label>
+  <div class="acts"><button class="btn pri" type="submit" id="e-s">Сақтау</button><button class="btn" type="button" id="e-c">Болдырмау</button>${n.id!==ROOT&&isAdmin()?'<button class="btn dang" type="button" id="e-d">Жою</button>':''}</div></form>`;
+  $('px').onclick=closePanel;$('e-c').onclick=showPerson;
+  const mw=()=>$('e-mw').style.display=panel.querySelector('input[name=g]:checked').value==='f'?'':'none';mw();
+  panel.querySelectorAll('input[name=g]').forEach(r=>r.onchange=mw);
+  const bg=()=>{const g=geo($('e-bl').value),v=$('e-bl').value.trim();$('e-bg').textContent=g?`Координаталар табылды: ${g.lat}, ${g.lng}`:v&&!safeUrl(v)?'Сілтеме https:// деп басталуы керек немесе «ендік, бойлық» жазыңыз':''};$('e-bl').oninput=bg;bg();
+  if($('e-ps')){const ps=$('e-ps'),pr=$('e-pr');ps.oninput=()=>{const v=fold(ps.value.trim());if(!v){pr.style.display='none';return}
+    const m=Object.values(P).filter(o=>o.key.includes(v)&&!isDesc(o,n)).slice(0,10);
+    pr.innerHTML=m.map(o=>`<button type="button" data-p="${esc(o.id)}">${esc(o.name)}<small>${esc(path(o).slice(-4,-1).reverse().map(p=>p.name).join(' ← '))}</small></button>`).join('')||'<div class="hint" style="padding:8px 12px">Табылмады</div>';pr.style.display='block';
+    pr.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{newPar=x.dataset.p;$('e-par').textContent=P[newPar].name+' (жаңа)';ps.value='';pr.style.display='none'})}}
+  if($('e-d'))$('e-d').onclick=async()=>{const cnt=countDesc(n);if(await ask(`«${n.name}» жойылсын ба?${cnt?` Онымен бірге ${cnt} ұрпағы да көрінбей қалады.`:''} Кейін «Жойылғандар» тізімінен қалпына келтіруге болады.`,'Жою')){if(await save(n.id,{deleted:true})){selId=n.par?n.par.id:'';editing=false;refresh();showPerson();toast('Жойылды')}}};
+  $('ef').onsubmit=async e=>{e.preventDefault();const name=$('e-name').value.trim();if(!name)return;$('e-s').disabled=true;$('e-s').textContent='Сақталуда…';
+    const g=panel.querySelector('input[name=g]:checked').value,fl={name,gender:g,mother:$('e-mother').value.trim(),birth:$('e-birth').value.trim(),death:$('e-death').value.trim(),
+      spouse:$('e-spouse').value.trim(),married:g==='f'?$('e-married').value.trim():'',note:$('e-note').value.trim(),bio:$('e-bio').value.trim(),
+      burial_place:$('e-bp').value.trim(),burial_loc:$('e-bl').value.trim(),unsure:$('e-un').checked};
+    if(newPar)fl.parent=newPar;
+    if(await save(n.id,fl)){if(newPar)open.add(newPar);toast('Сақталды');reveal(n.id,!!newPar)}else{$('e-s').disabled=false;$('e-s').textContent='Сақтау'}}}
+const countDesc=n=>n.kids.reduce((s,k)=>s+1+countDesc(k),0);
+
+/* ---------- файлдар ---------- */
+async function shrink(file){const bm=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+const AUD={m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',amr:'audio/amr',opus:'audio/ogg',weba:'audio/webm'};
+async function upload(id,files){
+  for(const f of files){const nm=f.name||'файл',ext=(nm.split('.').pop()||'').toLowerCase();let blob=f,mime=f.type||AUD[ext]||'';
+    if(mime.startsWith('image/')&&mime!=='image/gif'){try{blob=await shrink(f);mime='image/jpeg'}catch(e){}}
+    if(!/^(image|audio|video)\//.test(mime)){toast(`«${nm}»: бұл файл түрі қабылданбайды`,4500);continue}
+    if(blob.size>MAX_MB*1024*1024){toast(`«${nm}» ${MAX_MB} МБ-тан үлкен. Үлкен видеоны YouTube-қа жүктеп, сілтемесін қосыңыз`,6000);continue}
+    toast(`«${nm}» жүктелуде… (үлкен файлға 1–2 минут кетуі мүмкін)`,180000);
+    try{const j=await apiPost({action:'upload',id,name:nm,mime,data:await b64(blob)});mergePerson(j.person);refresh();toast(`«${nm}» сақталды`)}
+    catch(e){toast(e.code?errMsg(e):`«${nm}» жүктелмеді — файл тым үлкен не интернет үзілді`,5000)}}
+  if(selId===id&&!editing)showPerson()}
+async function delMedia(n,i){const m=(n.media||[])[i];if(!m)return;if(!await ask(`«${m.name||'файл'}» өшірілсін бе? (Google Drive себетіне түседі)`,'Өшіру'))return;
+  try{const j=await apiPost({action:'delmedia',id:n.id,mediaId:m.id});mergePerson(j.person);refresh();toast('Өшірілді')}catch(e){toast(errMsg(e),4500)}}
+
+/* ---------- менің жолым ---------- */
+function setMe(id){meId=id;try{id?localStorage.setItem('shz-me',id):localStorage.removeItem('shz-me')}catch(e){}
+  if(id)for(let p=P[id];p;p=p.par)open.add(p.id);refresh();showPerson();if(id)toast('Сіздің жолыңыз қызыл жіппен белгіленді')}
+$('bMe').onclick=()=>meId&&P[meId]?reveal(meId):toast('Алдымен өзіңізді тауып, карточкадан «Бұл — мен» басыңыз',4500);
+$('hx').onclick=()=>{hintClosed=true;try{localStorage.setItem('shz-hint','1')}catch(e){}$('hint').classList.remove('show')};
+
+/* ---------- тізім ---------- */
+const list=$('list');
+function li(n){const k=n.kids.length,o=isOpen(n);
+  return `<li><div class="row">${k?`<button class="tg" data-t="${esc(n.id)}" aria-label="Ашу/жабу">${o?'−':'+'}</button>`:'<span class="dot">•</span>'}<button class="nm${n.me?' me':''}${n.gender==='f'?' f':''}${n.grp?' grp':''}" data-l="${esc(n.id)}">${esc(n.name)}${n.unsure?' <span style="color:var(--warn)">?</span>':''}</button>${years(n)?`<span class="n">${esc(years(n))}</span>`:''}${k&&!o?`<span class="n">${k}</span>`:''}</div>${k&&o?`<ul>${n.kids.map(li).join('')}</ul>`:''}</li>`}
+function renderList(){if(!root)return;list.innerHTML=`<ul>${li(root)}</ul>`;
+  list.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const id=b.dataset.t;open.has(id)?open.delete(id):open.add(id);renderList()});
+  list.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{selId=b.dataset.l;rebuild();showPerson();renderList()})}
+function setView(v){view=v;$('bTree').classList.toggle('on',v==='tree');$('bList').classList.toggle('on',v==='list');
+  list.style.display=v==='list'?'block':'none';svg.style.display=v==='tree'?'block':'none';document.querySelector('.zoom').style.display=v==='tree'?'flex':'none';v==='list'?renderList():draw()}
+$('bTree').onclick=()=>setView('tree');$('bList').onclick=()=>setView('list');
+function defaultOpen(){open.clear();for(const id in P){const n=P[id];if(n.depth<2||n.me)open.add(id)}}
+$('bAll').onclick=()=>{for(const id in P)open.add(id);view==='tree'?(draw(),fit()):renderList()};
+$('bFold').onclick=()=>{defaultOpen();view==='tree'?(draw(),fit()):renderList()};
+
+/* ---------- іздеу ---------- */
+const q=$('q'),res=$('res');
+q.addEventListener('input',()=>{const v=fold(q.value.trim());if(!v){res.style.display='none';return}
+  const m=Object.values(P).filter(n=>n.key.includes(v)).slice(0,14);
+  res.innerHTML=m.length?m.map(n=>`<button data-r="${esc(n.id)}">${esc(n.name)}<small>${esc(path(n).slice(-4,-1).reverse().map(p=>p.name).join(' ← ')||'шежіре басы')}</small></button>`).join(''):'<div style="padding:10px 12px" class="hint">Табылмады</div>';
+  res.style.display='block';res.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{res.style.display='none';q.value='';reveal(b.dataset.r)})});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search')&&!e.target.closest('.fsearch'))document.querySelectorAll('.res').forEach(r=>r.style.display='none')});
+
+/* ---------- қарау терезесі ---------- */
+const ov=$('ov'),ovb=$('ovb'),ovw=$('ovw');
+const closeOv=()=>{ov.classList.remove('open');ovw.innerHTML=''};
+function openScan(p){ov.classList.add('open');ovw.innerHTML=`<img src="scans/bet${p}.jpg" alt="Қолжазба ${p}-бет" id="oimg">`;
+  ovb.innerHTML=[1,2,3,4].map(i=>`<button class="btn${i===p?' on':''}" data-p="${i}">${i}-бет</button>`).join('')+`<span class="sp"></span><button class="btn" id="oz">Үлкейту</button><button class="btn" id="ox">Жабу ✕</button>`;
+  ovb.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openScan(+b.dataset.p));$('oz').onclick=()=>$('oimg').classList.toggle('z2');$('ox').onclick=closeOv}
+function openImg(id,alt){ov.classList.add('open');ovw.innerHTML=`<img src="https://drive.google.com/thumbnail?id=${esc(id)}&sz=w2400" alt="${esc(alt)}" class="fit" id="oimg">`;
+  ovb.innerHTML=`<span>${esc(alt)}</span><span class="sp"></span><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://drive.google.com/file/d/${esc(id)}/view" target="_blank" rel="noopener">Түпнұсқа ↗</a><button class="btn" id="oz">Үлкейту</button><button class="btn" id="ox">Жабу ✕</button>`;
+  $('oz').onclick=()=>{const i=$('oimg');i.classList.toggle('fit');i.classList.toggle('z2')};$('ox').onclick=closeOv}
+$('bScan').onclick=()=>openScan(selId&&P[selId]&&P[selId].page||1);
+$('bDel').onclick=()=>{const d=Object.values(ALL).filter(o=>o.deleted);ov.classList.add('open');
+  ovb.innerHTML=`<b>Жойылғандар</b><span class="sp"></span><button class="btn" id="ox">Жабу ✕</button>`;$('ox').onclick=closeOv;
+  ovw.innerHTML=`<div class="lst">${d.map(o=>`<div><span>${esc(o.name)} <small class="hint">${esc(ALL[o.parent]?'← '+ALL[o.parent].name:'')}</small></span><button class="btn" data-rs="${esc(o.id)}">Қалпына келтіру</button></div>`).join('')}</div>`;
+  ovw.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{if(await save(b.dataset.rs,{deleted:false})){b.closest('div').remove();toast('Қалпына келтірілді')}})};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeOv();$('login').classList.remove('open')}});
+
+/* ---------- іске қосу ---------- */
+const st=$('status');
+function firstView(){rebuild();if(!root)return;defaultOpen();
+  if(meId&&P[meId]){for(let p=P[meId];p;p=p.par)open.add(p.id);rebuild();draw();center(P[meId])}
+  else{draw();const W=svg.clientWidth;sc=clamp(Math.min((W-32)/root.sw,(svg.clientHeight-32)/maxY),.8,1);tx=W/2-root.x*sc;ty=16;apply()}}
+async function load(){
+  if(!API||!/^https:\/\//.test(API)){st.textContent='config.js файлына сервер сілтемесін қойыңыз';return}
+  try{const j=await apiGet();const first=!loaded;setPeople(j.people);loaded=true;
+    st.textContent=auth?'Өзгерістер Google кестесіне сақталады':'Тек көру · өңдеу үшін «Кіру»';
+    if(first&&!root)firstView();else refresh()}
+  catch(e){st.textContent=loaded?'Жаңарту мүмкін болмады — соңғы сақталған нұсқа':'Серверге қосылу мүмкін болмады'}}
+const ready=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
+ready.then(()=>{try{const c=JSON.parse(localStorage.getItem('shz-cache')||'null');if(c&&c.length){setPeople(c);loaded=true;st.textContent='Жаңартылуда…';firstView()}}catch(e){}
+  load()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&loaded&&!editing)load()});
+}
+</script>
+</body>
+</html>
