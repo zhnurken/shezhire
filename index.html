@@ -129,6 +129,13 @@ legend{font-size:14px;color:var(--soft);padding:0 4px}
 .media iframe{display:block;width:100%;border:0;background:#000}.media iframe.aud{height:96px;background:var(--paper)}.media iframe.vid{aspect-ratio:16/9;height:auto}
 #login{position:fixed;inset:0;background:#0008;z-index:60;display:none;align-items:center;justify-content:center;padding:16px}#login.open{display:flex}#login .card{background:var(--bg);border-radius:14px;padding:18px;max-width:400px;width:100%;box-shadow:0 20px 50px #0005}
 .who{font-size:13px;color:var(--soft)}
+.ro{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.ro li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 6px;background:var(--bg);user-select:none}
+.ro li.f{border-color:var(--rose)}.ro li.drag{box-shadow:0 8px 20px #0003;border-color:var(--blue);background:var(--box);position:relative;z-index:2}
+.ro .hd{cursor:grab;touch-action:none;width:40px;height:40px;display:grid;place-items:center;font-size:22px;color:var(--soft)}
+.ro .num{width:24px;color:var(--soft);font-size:13px;text-align:right}.ro .nm{flex:1;font-weight:600}
+.ro button{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:16px}
+.ro button:disabled{opacity:.35;cursor:default}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:70;display:none;max-width:90vw}
 #toast.show{display:block}
 @media(max-width:760px){
@@ -355,7 +362,7 @@ function showPerson(){editing=false;panel.classList.remove('big');const n=P[selI
   h+=`<h3>Ұрпағы (${n.kids.length})</h3>`;
   if(n.kids.length)h+=`<div class="kids">${n.kids.map(k=>`<button data-go="${esc(k.id)}" class="${k.me?'me':''} ${k.gender==='f'?'f':''}">${esc(k.name)}</button>`).join('')}</div>`;
   else h+=`<p class="hint">Әрі қарай жазба жоқ.</p>`;
-  h+=`<div class="acts"><button class="btn" id="pAm">+ Ұл қосу</button><button class="btn f" id="pAf">+ Қыз қосу</button></div><div id="addf"></div>`;
+  h+=`<div class="acts"><button class="btn" id="pAm">+ Ұл қосу</button><button class="btn f" id="pAf">+ Қыз қосу</button>${n.kids.length>1?'<button class="btn" id="pRo">↕ Ретін өзгерту</button>':''}</div><div id="addf"></div>`;
   if(n.page)h+=`<div class="acts" style="margin-top:14px"><button class="btn" id="pScan">Қолжазбаның ${n.page}-бетін ашу</button></div>`;
   panel.innerHTML=h;panel.classList.add('open');
   $('px').onclick=closePanel;
@@ -368,6 +375,7 @@ function showPerson(){editing=false;panel.classList.remove('big');const n=P[selI
   $('pYt').onclick=need(()=>ytForm(n));
   $('pAm').onclick=need(()=>addForm(n,'m'));
   $('pAf').onclick=need(()=>addForm(n,'f'));
+  if($('pRo'))$('pRo').onclick=need(()=>reorderForm(n));
   panel.querySelectorAll('[data-img]').forEach(im=>im.onclick=()=>openImg(im.dataset.img,im.alt));
   panel.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>delMedia(n,+b.dataset.dm));
 }
@@ -382,6 +390,30 @@ function ytForm(n){const box=$('ytf');
   $('yu').focus();$('yc').onclick=()=>box.innerHTML='';
   $('yf').onsubmit=async e=>{e.preventDefault();const url=$('yu').value.trim();if(!safeUrl(url)){toast(ERR.bad_url);return}$('ysb').disabled=true;
     try{const j=await apiPost({action:'link',id:n.id,url,name:$('yn').value.trim()||'Видео'});mergePerson(j.person);refresh();showPerson();toast('Қосылды')}catch(err){toast(errMsg(err),4500);$('ysb').disabled=false}}}
+
+/* ---------- ретін өзгерту ---------- */
+function reorderForm(n){editing=true;panel.classList.add('big');
+  panel.innerHTML=`<button class="x" id="px" aria-label="Жабу">✕</button><h2>Ретін өзгерту</h2><p class="hint" style="margin:4px 0 0">«${esc(n.name)}» ұрпағы. Есімді <b>⠿</b> белгісінен ұстап жоғары-төмен сүйреңіз немесе ↑ ↓ басыңыз. Ең жоғарғысы — үлкені.</p>
+  <ol class="ro" id="ro">${n.kids.map(k=>`<li data-id="${esc(k.id)}" class="${k.gender==='f'?'f':''}"><span class="hd" aria-hidden="true">⠿</span><span class="num"></span><span class="nm">${esc(k.name)}</span><button type="button" data-up aria-label="Жоғары">↑</button><button type="button" data-dn aria-label="Төмен">↓</button></li>`).join('')}</ol>
+  <div class="acts"><button class="btn pri" id="r-s">Сақтау</button><button class="btn" id="r-c">Болдырмау</button></div>`;
+  const ro=$('ro');const items=()=>[...ro.children];
+  const renum=()=>items().forEach((li,i,a)=>{li.querySelector('.num').textContent=i+1+'.';li.querySelector('[data-up]').disabled=i===0;li.querySelector('[data-dn]').disabled=i===a.length-1});renum();
+  ro.onclick=e=>{const li=e.target.closest('li');if(!li)return;if(e.target.closest('[data-up]')&&li.previousElementSibling)ro.insertBefore(li,li.previousElementSibling);
+    else if(e.target.closest('[data-dn]')&&li.nextElementSibling)ro.insertBefore(li.nextElementSibling,li);renum()};
+  ro.querySelectorAll('.hd').forEach(hd=>{hd.onpointerdown=e=>{e.preventDefault();const li=hd.closest('li');li.classList.add('drag');let lastY=e.clientY;
+    const mv=ev=>{ev.preventDefault();const y=ev.clientY;
+      if(y<lastY){const pr=li.previousElementSibling;if(pr){const r=pr.getBoundingClientRect();if(y<r.top+r.height/2)ro.insertBefore(li,pr)}}
+      else if(y>lastY){const nx=li.nextElementSibling;if(nx){const r=nx.getBoundingClientRect();if(y>r.top+r.height/2)ro.insertBefore(nx,li)}}
+      lastY=y;renum()};
+    const end=()=>{li.classList.remove('drag');document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',end);document.removeEventListener('pointercancel',end)};
+    document.addEventListener('pointermove',mv,{passive:false});document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)}});
+  $('px').onclick=closePanel;$('r-c').onclick=showPerson;
+  $('r-s').onclick=async()=>{const ids=items().map(li=>li.dataset.id);if(ids.join()===n.kids.map(k=>k.id).join()){showPerson();return}
+    $('r-s').disabled=true;$('r-s').textContent='Сақталуда…';
+    try{const j=await apiPost({action:'reorder',parent:n.id,ids});for(const id in j.orders)if(ALL[id])ALL[id].order=j.orders[id];
+      try{localStorage.setItem('shz-cache',JSON.stringify(Object.values(ALL).map(strip)))}catch(e){}
+      open.add(n.id);editing=false;refresh();showPerson();toast('Реті сақталды')}
+    catch(e){toast(errMsg(e),4500);$('r-s').disabled=false;$('r-s').textContent='Сақтау'}}}
 
 /* ---------- өңдеу ---------- */
 function editPerson(n){editing=true;panel.classList.add('big');const f=n.gender==='f';let newPar=null;
